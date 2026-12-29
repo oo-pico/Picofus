@@ -462,6 +462,8 @@
 .bs-bonus .bs-bonus-top{align-items:flex-start}
 .bs-formgrid textarea{min-height:95px;white-space:pre-wrap}
 .bs-formgrid label{min-width:0}
+.zuStockGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.zuStockCard{padding:10px 12px;border:1px solid color-mix(in srgb,var(--zu) 27%,var(--stroke));border-radius:12px;background:#ffffff03;min-width:0}.zuStockCard>div{display:flex;align-items:center;gap:8px}.zuStockCard img{width:30px;height:30px;object-fit:contain}.zuStockCard strong{margin-left:auto;font-size:19px;color:var(--zu);font-variant-numeric:tabular-nums}.zuStockCard small{display:block;color:var(--muted);font-size:12px;margin-top:3px}.zuStockPanel .summary{grid-template-columns:repeat(3,minmax(0,1fr))}.zuActs button:disabled{opacity:.42;cursor:not-allowed}.zuStockPanel h3{margin:0}@media(max-width:680px){.zuStockGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.zuStockPanel .summary{grid-template-columns:1fr}}
+.zuClassGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}.zuClassGrid button{min-width:0;display:flex;justify-content:flex-start;padding:8px;gap:6px}.zuClassGrid img{width:28px;height:28px;object-fit:contain}.zuClassGrid span{font-size:12px}.zuStatFields label img{height:20px;vertical-align:middle;margin-right:5px}.zuStatFields{grid-template-columns:repeat(2,minmax(0,1fr))!important}@media(max-width:600px){.zuClassGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <script>/* Icônes de secours pour la navigation hors ligne. Les images du site restent prioritaires. */
 (function(){
@@ -13622,7 +13624,7 @@ window.addEventListener("hashchange", render);
    Helpers: totals
    ========================================================= */
 function sumKamasFromDungeon(d, st){
-  return (d.resources||[]).reduce((n,r)=>n+pfSum(st,'res',r.key),0)
+  return (d.id==='zuhul'?[...d.resources,...zuRemoved.filter(r=>st.res[r.key]||st.lots?.res?.[r.key])]:d.resources||[]).reduce((n,r)=>n+pfSum(st,'res',r.key),0)
        + (d.equipments||[]).reduce((n,e)=>n+pfSum(st,'eq',e.key),0);
 }
 function sumQty(mapObj){
@@ -13802,7 +13804,7 @@ function pfLedger(st,save,mask){
     const lots=visible(item),t=pfTotals(lots),price=pfLatest(st,g,k);
     const id=(g==='res'&&dir===ANOMALY_DIR?'ares':g),action=a=>id+':'+a+':'+k;
     handlers[action('+')]=()=>editor(item,'add');
-    handlers[action('pick')]=()=>editor(item,'set');
+    handlers[action('pick')]=()=>editor(item,'add');
     handlers[action('-')]=()=>editor(item,'sub');
     handlers[action('history')]=()=>history(item);
     handlers[action('price')]=()=>reference(item);
@@ -13812,7 +13814,7 @@ function pfLedger(st,save,mask){
       <div class="name"><p class="n" title="${pfEscape(k)}">${pfEscape(short||k)}</p>
       <p class="m">${t.avg==null?ft(pfText.average)+' —':ft('Moy.|Avg.|Media')+' '+pfK(t.avg)}${t.missing?` · <span class="pfPending">${fmt.format(t.missing)} ${ft("sans prix|unpriced|sin precio")}</span>`:''}</p></div>
       <div class="ctrls">${button('-','btn small',ft(pfText.remove),'−',t.q?'':'disabled')}
-      ${button('pick','num mono',ft('Fixer le total|Set total|Fijar total'),fmt.format(t.q))}
+      ${button('pick','num mono',ft(pfText.add),fmt.format(t.q))}
       ${button('+','btn small gold',ft(pfText.add),'+')}</div>
       <div class="pfDetails">
         ${button('price','pfLink',ft(pfText.next),ft('Actuel|Current|Actual')+' '+(price==null?'—':pfK(price))+' <span>✎</span>')}
@@ -13930,7 +13932,7 @@ function pfLedger(st,save,mask){
   function tools(){
     const missing=rows.reduce((s,r)=>s+pfTotals(visible(r)).missing,0);
     return `<div class="pfTools pflocal"><div><b>${ft('Lots datés|Dated batches|Lotes con fecha')}</b>
-      <small>${ft('Clique sur + pour ajouter un lot ou sur la quantité pour modifier le total. Le prix moyen est pondéré par les quantités.|Use + to add a batch. Click the count to set the total. The average is weighted by quantity.|Usa + para añadir un lote. Pulsa el contador para fijar el total. La media se pondera por cantidad.')}</small></div>
+      <small>${ft('Clique sur + ou sur la quantité pour ajouter un lot.|Click + or the count to add a batch.|Pulsa + o la cantidad para añadir un lote.')}</small></div>
       <div class="seg">${missing?`<span class="pfPending">${fmt.format(missing)} ${ft("sans prix|unpriced|sin precio")}</span>`:''}<button type="button" class="btn small" data-act="pf:history">${pfClock} ${ft(pfText.history)}</button>
       <button type="button" class="btn small gold" data-act="pf:batch">+ ${ft(pfText.batch)}</button></div></div>`;
   }
@@ -13951,18 +13953,86 @@ const zuFamilies=[
 const zuItem=key=>({key,img:key,dir:'@zu'});
 const zuRunes=zuFamilies.map(x=>zuItem('Dracorune '+x.key));
 const zuFragments=zuFamilies.map(x=>zuItem('Fragment de Dracorune '+x.key));
-const zuMisc=['Vertèbre de Zuhul',"Fragment d'anomalie","Baume Okeur"].map(zuItem);
-const zuGear=Object.keys(ZU_ART).filter(k=>!k.startsWith('Revanche ')&&!zuRunes.concat(zuFragments,zuMisc).some(i=>i.key===k)).map(zuItem);
+const zuRemoved=["Fragment d'anomalie","Baume Okeur"].map(zuItem);
+const zuMisc=['Vertèbre de Zuhul'].map(zuItem);
+const zuGear=Object.keys(ZU_ART).filter(k=>!k.startsWith('Revanche ')&&!zuRunes.concat(zuFragments,zuMisc,zuRemoved).some(i=>i.key===k)).map(zuItem);
 const zuFarm={
   id:'zuhul',name:'Zuhul',imgDir:'@zu',thumb:'2694',manualOnly:true,
   mobs:[{key:'Zuhul',img:'2694',dir:'@zu',bit:0},...zuFamilies.flatMap(f=>f.mobs.map(([key,img])=>({key,img:String(img),dir:'@zu',bit:f.bit})))],
-  resources:[zuMisc[0],...zuRunes,...zuFragments,...zuMisc.slice(1)],equipments:zuGear
+  resources:[...zuRunes,...zuFragments,...zuMisc],equipments:zuGear
 };
 DUNGEONS.unshift(zuFarm);
 const zuActive=m=>zuFamilies.filter(f=>m&f.bit);
 const zuRank=m=>'R'+zuActive(m).length;
 const zuLabel=m=>zuRank(m)+' · '+(m===63?ft('Ultime|Ultimate|Definitivo'):m===0?ft('Sans Revanche|No Revenge|Sin revancha'):zuActive(m).map(x=>x.key).join(' + '));
-const zuState=st=>st.zu||={mask:63,fights:[],prices:{},adjust:{}};
+function zuState(st){
+  const z=st.zu||={mask:63,fights:[],prices:{},adjust:{}};
+  z.fights ||= []; z.prices ||= {}; z.adjust ||= {}; z.stock ||= {}; z.purchases ||= [];
+  for(const f of zuFamilies){const x=z.stock[f.bit]||={q:0,value:0}; x.q=clampInt(x.q);x.value=x.q?Math.max(0,Number(x.value)||0):0}
+  return z;
+}
+const zuCount=f=>(Number(f.w)||0)+(Number(f.l)||0);
+const zuStockUnit=(z,b)=>z.stock[b].q?z.stock[b].value/z.stock[b].q:null;
+const zuAvailable=(z,m)=>m?Math.min(...zuActive(m).map(f=>z.stock[f.bit].q)):Infinity;
+const zuCost=(z,m)=>zuAvailable(z,m)>0?zuActive(m).reduce((n,f)=>n+zuStockUnit(z,f.bit),0):null;
+function zuAddCombat(z,m){
+  if(zuAvailable(z,m)<1)return false;
+  const costs={};
+  for(const f of zuActive(m)){
+    const x=z.stock[f.bit],p=zuStockUnit(z,f.bit); costs[f.bit]=p;
+    x.q--; x.value=x.q?Math.max(0,x.value-p):0;
+  }
+  z.fights.push({mask:m,date:farmDay(),w:1,l:0,costs,stocked:true});
+  return true;
+}
+function zuUndoCombat(z,f){
+  const i=z.fights.indexOf(f);if(i<0)return false;
+  if(f.stocked)for(const x of zuActive(f.mask)){const bag=z.stock[x.bit];bag.q+=zuCount(f);bag.value+=(f.costs[x.bit]??0)*zuCount(f)}
+  z.fights.splice(i,1);return true;
+}
+function zuPurchase(z,entries,old=null){
+  const next=Object.fromEntries(Object.entries(z.stock).map(([b,x])=>[b,{...x}]));
+  if(old)for(const e of old.entries){next[e.bit].q-=e.q;next[e.bit].value-=e.q*e.p}
+  for(const e of entries){next[e.bit].q+=e.q;next[e.bit].value+=e.q*e.p}
+  if(Object.values(next).some(x=>x.q<0||x.value<-.00001||!Number.isSafeInteger(x.q)||!Number.isFinite(x.value)||x.value>Number.MAX_SAFE_INTEGER||(!x.q&&Math.abs(x.value)>.00001)))return false;
+  for(const x of Object.values(next))x.value=x.q?Math.max(0,x.value):0;
+  z.stock=next;
+  if(old){const i=z.purchases.indexOf(old);if(entries.length)z.purchases[i]={...old,entries};else z.purchases.splice(i,1)}
+  else z.purchases.push({date:farmDay(),entries});
+  for(const bit of new Set([...entries,...(old?.entries||[])].map(e=>e.bit))){const recent=z.purchases.slice().reverse().flatMap(a=>a.entries).find(e=>e.bit===bit);if(recent)z.prices[bit]=recent.p;}
+  return true;
+}
+function zuPurchaseDialog(st,save,old=null){
+  const z=zuState(st);
+  const d=pfDialog(old?'Corriger un achat':'Ajouter des achats','Stock de revanches',`
+  <div class="pfBatch pfCols"><span>Revanche</span><span>Quantité</span><span>Prix unitaire</span></div>
+  ${zuFamilies.map(f=>{const e=old?.entries.find(e=>e.bit===f.bit);return `<div class="pfBatch"><label>${pfIcon(f)}${f.key}</label>${pfQ(e?.q??'','zq'+f.bit,0)}${pfInput(e?.p??z.prices[f.bit]??null,'zp'+f.bit)}</div>`}).join('')}
+  <div id="pfEstimate"></div>${pfFooter(ft(pfText.save),old?'<button type="button" class="btn bad" id="zDeleteBuy">Supprimer</button>':'')}`,true);
+  function entries(){
+    const out=[];
+    for(const f of zuFamilies){const q=$('#zq'+f.bit,d),n=q.valueAsNumber,p=pfRead($('#zp'+f.bit,d));if(!q.validity.valid)return null;if(n>0){if(p==null||!Number.isFinite(p)||!Number.isSafeInteger(n)||n*p>Number.MAX_SAFE_INTEGER)return null;out.push({bit:f.bit,q:n,p})}}
+    return out;
+  }
+  function preview(){const e=entries();$('[type=submit]',d).disabled=!e?.length;$('#pfEstimate',d).innerHTML=e?`<div class="pfDelta"><span>Total · ${e.reduce((n,x)=>n+x.q,0)} revanches</span><b>${pfK(e.reduce((n,x)=>n+x.q*x.p,0))}</b></div>`:ft(pfText.invalid)}
+  d.oninput=preview;preview();pfFocus($('#zq'+zuFamilies[0].bit,d));
+  pfSubmit(d,()=>{const e=entries();if(!e?.length)return ft(pfText.invalid);if(!zuPurchase(z,e,old))return 'Correction impossible : le stock restant ne permet pas de corriger cet achat sans modifier les coûts passés.';save()});
+  if(old)$('#zDeleteBuy',d).onclick=()=>{if(!confirm('Supprimer cet achat du stock ?'))return;if(!zuPurchase(z,[],old)){ $('.pfError',d).textContent='Impossible : une partie de ce stock a déjà été consommée.';return}save();d.close();render()};
+}
+function zuBuyHistory(st,save){
+  const z=zuState(st),items=z.purchases.slice().reverse();
+  const d=pfDialog('Historique des achats','Stock de revanches',`<div class="pfScroll">${items.map((a,i)=>`<div class="pfRecord">${pfIcon(zuFamilies.find(f=>f.bit===a.entries[0].bit))}<div><b>${humanDay(a.date)}</b><small>${a.entries.map(e=>zuFamilies.find(f=>f.bit===e.bit).key+' : '+e.q+' × '+pfK(e.p)).join(' · ')}</small></div><strong>${pfK(a.entries.reduce((n,e)=>n+e.q*e.p,0))}</strong><button class="btn small" type="button" data-buy="${i}">Modifier</button></div>`).join('')||'<p class="pfNote">Aucun achat.</p>'}</div><div class="pfFoot"><button class="btn pfMain" type="button" id="zNewBuy">+ Achat</button></div>`,true);
+  $('#zNewBuy',d).onclick=()=>zuPurchaseDialog(st,save);
+  d.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>zuPurchaseDialog(st,save,items[+b.dataset.buy]));
+}
+function zuStockHtml(z,m){
+ const available=zuAvailable(z,m),unit=zuCost(z,m);
+ return `<section class="section zuPanel zuStockPanel">
+ <div class="topline"><h3>Stock de revanches</h3><div class="seg"><button class="btn small" id="zuBuyHistory">${pfClock} Achats</button><button class="btn small gold" id="zuBuy">+ Achat</button></div></div>
+ <div class="zuStockGrid">${zuFamilies.map(f=>{const x=z.stock[f.bit];return `<div class="zuStockCard" style="--zu:${f.color}"><div>${pfIcon(f)}<b>${f.key}</b><strong>${fmt.format(x.q)}</strong></div><small>Prix moyen · ${x.q?pfK(zuStockUnit(z,f.bit)):'—'}</small><small>Valeur · ${pfK(x.value)}</small></div>`}).join('')}</div>
+ <div class="summary"><div class="kpi"><div class="k">Valeur du stock</div><div class="v gold">${pfK(Object.values(z.stock).reduce((n,x)=>n+x.value,0))}</div></div><div class="kpi"><div class="k">Combats réalisables · ${zuRank(m)}</div><div class="v">${m?fmt.format(available):'∞'}</div></div><div class="kpi"><div class="k">Coût du prochain combat</div><div class="v">${unit==null?'Stock insuffisant':pfK(unit)}</div></div></div>
+ </section>`;
+}
+
 function zuGroup(st,m){
   const z=zuState(st);
   let wins=0,losses=0,cost=0,unknown=0,gross=0,missing=0,drops=0,runes=0;
@@ -13975,7 +14045,7 @@ function zuGroup(st,m){
     }
   }
   for(const g of ['res','eq']){
-    for(const r of g==='res'?zuFarm.resources:zuGear){
+    for(const r of g==='res'?[...zuFarm.resources,...zuRemoved.filter(r=>st.res[r.key]||st.lots?.res?.[r.key])]:zuGear){
       const t=pfTotals(pfStock(st,g,r.key,m));
       gross+=t.total;missing+=t.missing;drops+=t.q;
       if(zuRunes.includes(r))runes+=t.q;
@@ -13996,62 +14066,21 @@ function zuMobs(st,m){
 }
 function zuSync(st){
   const z=zuState(st);
-  st.runs=z.fights.reduce((n,f)=>n+f.w,0);
+  st.runs=z.fights.reduce((n,f)=>n+zuCount(f),0);
   st.mobs={};
   for(const m of zuMembers(st)){
     for(const [k,q] of Object.entries(zuMobs(st,m)))st.mobs[k]=(st.mobs[k]||0)+q;
   }
 }
-function zuFight(st,save,old,loss=false){
-  const z=zuState(st),m=old?old.mask:z.mask,families=zuActive(m);
-  const winText=ft('Victoires|Wins|Victorias'),lossText=ft('Défaites|Losses|Derrotas');
-  const d=pfDialog(ft(old?'Modifier les combats|Edit fights|Editar combates':'Ajouter des combats|Add fights|Añadir combates'),zuLabel(m),`
-    <div class="pfFields"><label>${winText}${pfQ(old?.w??(loss?0:1),'zW',0)}</label>
-    <label>${lossText}${pfQ(old?.l??(loss?1:0),'zL',0)}</label>${pfDate(old?.date)}</div>
-    ${m?`<h3>${ft("Prix des Revanches|Revenge prices|Precios de las revanchas")}</h3>
-    ${pfHint("Une de chaque par tentative, même en cas de défaite. Vide = inconnu. Saisis 0 si tu ne comptes pas le coût.|One of each per attempt, even on a loss. Blank means unknown. Enter 0 to ignore the cost.|Una de cada por intento, incluso si pierdes. Vacío significa desconocido. Pon 0 para ignorar el coste.")}
-    <div class="zuCosts">${families.map(f=>`<label>${pfIcon(f)}${f.key}${pfInput((old?old.costs:z.prices)[f.bit],'zc'+f.bit)}</label>`).join('')}</div>`:''}
-    <div id="pfEstimate" aria-live="polite"></div>
-    ${pfFooter(ft(pfText.save),old?`<button type="button" class="btn bad" id="zDel">${ft(pfText.del)}</button>`:'')}`);
-  function preview(){
-    const w=Number($('#zW',d).value),l=Number($('#zL',d).value),n=w+l,costs={};
-    let missing=0,unit=0;
-    for(const f of families){
-      const p=costs[f.bit]=pfRead($('#zc'+f.bit,d));
-      if(p==null)missing++;else unit+=p;
-    }
-    const ok=n>0&&Number.isFinite(unit)&&unit*n<=Number.MAX_SAFE_INTEGER;
-    $('[type=submit]',d).disabled=!ok;
-    $('#pfEstimate',d).innerHTML=ok?`<div class="pfDelta"><span>${n} × ${pfK(unit)}</span><b>${unit?'−':''}${missing===families.length&&missing?'—':pfK(unit*n)}</b></div>
-      ${missing?`<div class="pfPending">${ft("Coût partiel · prix manquants|Partial cost · missing prices|Coste parcial · faltan precios")} (${missing})</div>`:''}`:ft(pfText.invalid);
-    return ok?{mask:m,date:$('#pfDate',d).value,w,l,costs}:null;
-  }
-  d.oninput=preview;preview();pfFocus($(loss?'#zL':'#zW',d));
-  pfSubmit(d,()=>{
-    const f=preview();if(!f)return ft(pfText.invalid);
-    if(old)z.fights[z.fights.indexOf(old)]=f;
-    else {
-      z.fights.push(f);
-      for(const x of families)if(f.costs[x.bit]!=null&&!z.fights.some(other=>other.date>f.date&&other.costs[x.bit]!=null))z.prices[x.bit]=f.costs[x.bit];
-    }
-    save();
-  });
-  if(old)$('#zDel',d).onclick=()=>{
-    if(!confirm(ft("Supprimer ces combats et leurs coûts ? Les drops sont conservés.|Delete these fights and costs? Loot will be kept.|¿Eliminar estos combates y costes? Se conserva el botín.")))return;
-    z.fights.splice(z.fights.indexOf(old),1);save();d.close();render();
-  }
-}
 function zuHistory(st,save){
-  const z=zuState(st),fights=pfSorted(z.fights.filter(f=>f.mask===z.mask));
-  const d=pfDialog(ft("Journal des combats|Fight log|Registro de combates"),zuLabel(z.mask),`<div class="pfScroll">${fights.map((f,i)=>{
-    const total=Object.values(f.costs).reduce((a,p)=>a+(p||0),0)*(f.w+f.l);
-    return `<div class="pfRecord">${pfIcon({dir:'@zu',img:'2694'})}<div><b>${humanDay(f.date)}</b>
-    <small>${f.w} ${ft('victoires|wins|victorias')} · ${f.l} ${ft('défaites|losses|derrotas')}</small></div>
+  const z=zuState(st),fights=z.fights.filter(f=>f.mask===z.mask).slice().reverse();
+  const d=pfDialog('Journal des combats',zuLabel(z.mask),`<div class="pfScroll">${fights.map((f,i)=>{
+    const total=Object.values(f.costs).reduce((a,p)=>a+(p||0),0)*zuCount(f);
+    return `<div class="pfRecord">${pfIcon({dir:'@zu',img:'2694'})}<div><b>${humanDay(f.date)}</b><small>${zuCount(f)} combat(s)${f.stocked?'':' · ancien historique'}</small></div>
     <strong>${total?'−':''}${pfK(total)}${Object.values(f.costs).includes(null)?' *':''}</strong>
-    <button class="btn small" type="button" data-zidx="${i}">${ft(pfText.edit)}</button></div>`
-  }).join('')||pfHint('Aucun combat enregistré.|No fights recorded.|Ningún combate registrado.')}</div>
-    ${pfHint("Les lots de drops se corrigent séparément. * Coût incomplet.|Edit loot batches separately. * Incomplete cost.|Edita el botín por separado. * Coste incompleto.")}`,true);
-  d.querySelectorAll('[data-zidx]').forEach(b=>b.onclick=()=>zuFight(st,save,fights[b.dataset.zidx]));
+    <button class="btn small" type="button" data-zidx="${i}">Annuler</button></div>`
+  }).join('')||pfHint('Aucun combat enregistré.|No fights recorded.|Ningún combate registrado.')}</div>`,true);
+  d.querySelectorAll('[data-zidx]').forEach(b=>b.onclick=()=>{const f=fights[+b.dataset.zidx];if(confirm(f.stocked?'Annuler ce combat et restituer ses revanches au prix historique ?':'Supprimer ces anciens combats ? Aucun stock ne sera restitué.')){zuUndoCombat(z,f);save();d.close();render()}});
 }
 function zuComparison(st){
   const masks=zuMembers(st),all=zuGroup(st);
@@ -14061,14 +14090,14 @@ function zuComparison(st){
   if(orphan)all.missingFights=true;
   const row=({m,n,wins,losses,runes,gross,net,cost,missing,unknown,missingFights})=>`<tr>
     <td>${m==null?ft('Total|Total|Total'):`<button type="button" class="pfLink" data-zu-mask="${m}" title="${pfEscape(zuLabel(m))}">${zuRank(m)} <span class="zuDots">${zuActive(m).map(f=>`<i style="background:${f.color}" title="${f.key}"></i>`).join('')}</span> ${m===63?ft('Ultime|Ultimate|Definitivo'):zuActive(m).map(f=>f.key).join(' + ')}</button>`}</td>
-    <td>${fmt.format(wins)} / ${fmt.format(losses)}</td><td>${fmt.format(runes)}</td>
+    <td>${fmt.format(n)}</td><td>${fmt.format(runes)}</td>
     <td>${pfK(gross)}${missing?' *':''}</td><td>${pfK(cost)}${unknown?' *':''}</td><td>${unknown||missing||missingFights||(!n&&gross)?'—':pfK(net)}</td>
     <td>${n&&!unknown&&!missing&&!missingFights?pfK(net/n):'—'}</td></tr>`;
   return `<section class="section zuCompare pflocal"><h3>Zuhul · ${ft("Toutes les combinaisons|All combinations|Todas las combinaciones")}</h3>
-    <div class="zuTable" tabindex="0"><table><thead><tr>${["Revanches|Revenges|Revanchas","V / D|W / L|V / D","Dracorunes","Butin|Loot|Botín","Coût|Cost|Coste","Net|Net|Neto","Net / combat|Net / fight|Neto / combate"].map(x=>`<th>${ft(x)}</th>`).join('')}</tr></thead>
+    <div class="zuTable" tabindex="0"><table><thead><tr>${["Revanches|Revenges|Revanchas","Combats|Fights|Combates","Dracorunes","Butin|Loot|Botín","Coût|Cost|Coste","Net|Net|Neto","Net / combat|Net / fight|Neto / combate"].map(x=>`<th>${ft(x)}</th>`).join('')}</tr></thead>
     <tbody>${lines.map(row).join('')}</tbody><tfoot>${row(all)}</tfoot></table></div>
     ${orphan?pfHint("Butin sans combat associé. Ajoute les combats pour obtenir le gain net.|Loot without fights. Add fights to calculate net earnings.|Hay botín sin combates. Añádelos para calcular el neto."):""}
-    ${pfHint("Sélectionne une combinaison pour la rouvrir. Le net par combat inclut les défaites. * Prix manquants.|Choose a combination to reopen it. Net per fight includes losses. * Missing prices.|Elige una combinación para abrirla. El neto por combate incluye derrotas. * Faltan precios.")}</section>`;
+    ${pfHint("Sélectionne une combinaison pour la rouvrir. * Prix manquants.|Choose a combination to reopen it. * Missing prices.|Elige una combinación para abrirla. * Faltan precios.")}</section>`;
 }
 let zuFarmTab='main';
 function renderZuFarm(){
@@ -14079,20 +14108,20 @@ function renderZuFarm(){
   const {wins,losses,net,gross,cost,unknown,missing,runes}=stats;
   const mk=(t,v,kind='')=>`<div class="kpi"><div class="k">${ft(t)}</div><div class="v ${kind}">${v}</div></div>`;
   const mobs=zuMobs(st,m);
-  const items=zuMisc.map(i=>ledger.row('res',i));
   const runeRows=zuRunes.map(i=>ledger.row('res',i)),fragRows=zuFragments.map((i,j)=>ledger.row('res',i,'','Fragment '+zuFamilies[j].key));
+  const items=zuMisc.map(i=>ledger.row('res',i));
   const gear=zuGear.map(i=>ledger.row('eq',i));
   const grid=(title,rows,n)=>`<div class="section"><h3>${ft(title)} <span>${fmt.format(n)}</span></h3><div class="list">${rows.join('')}</div></div>`;
   const count=group=>group.reduce((v,r)=>v+pfTotals(pfStock(st,group===zuGear?'eq':'res',r.key,m)).q,0);
   const mobRows=zuFarm.mobs.filter(x=>Object.hasOwn(mobs,x.key)).map(x=>{
     const f=zuFamilies.find(a=>a.bit===x.bit);
-    if(!x.bit)return `<div class="item"><div class="ico">${pfIcon(x)}</div><div class="name"><p class="n">Zuhul</p><p class="m">${ft('Victoires|Wins|Victorias')}</p></div><b>${fmt.format(wins)}</b></div>`;
+    
     const set=n=>{(z.adjust[m]||={})[x.key]=Math.max(0,n)-wins;save();render()};
     const id='zuMob:'+x.key;
     ledger.handlers[id+'+']=()=>set(mobs[x.key]+1);
     ledger.handlers[id+'-']=()=>set(mobs[x.key]-1);
     ledger.handlers[id]=()=>openKeypad(x.key,mobs[x.key],set);
-    return renderCounterRow({dir:x.dir,img:x.img,name:x.key,sub:f.key,value:mobs[x.key],onMinus:id+'-',onPlus:id+'+',onPick:id})
+    return renderCounterRow({dir:x.dir,img:x.img,name:x.key,sub:f?.key||'Boss',value:mobs[x.key],onMinus:id+'-',onPlus:id+'+',onPick:id})
   });
   const tabs=[['main','Dracorunes & fragments',runes+count(zuFragments)],['eq','Équipements|Equipment|Equipamiento',count(zuGear)],['mob','Monstres|Monsters|Monstruos',sumQty(mobs)]];
   const rankButton=(mask,label)=>`<button class="btn small ${m===mask?'active':''}" data-zu-mask="${mask}">${label}</button>`;
@@ -14102,44 +14131,44 @@ function renderZuFarm(){
     </div>
     <section class="section zuPanel">
       <div class="topline"><h3>${ft("Revanches|Revenges|Revanchas")} <span class="zuPill">${zuRank(m)}</span></h3>
-        <div class="seg">${rankButton(0,ft('R0 · Aucune|R0 · None|R0 · Ninguna'))}${rankButton(47,ft('R5 · Sans Ébène|R5 · No Ebony|R5 · Sin Ébano'))}${rankButton(63,ft('R6 · Ultime|R6 · Ultimate|R6 · Definitivo'))}</div>
+
       </div>
       <div class="zuPick">${zuFamilies.map(f=>`<button type="button" data-zu-mask="${m^f.bit}" aria-pressed="${!!(m&f.bit)}" aria-label="Revanche ${f.key}" style="--zu:${f.color}">
         ${pfIcon(f)}<b>${f.key}</b><span>${m&f.bit?'✓':'+'}</span></button>`).join('')}</div>
-      <div class="zuActs"><div class="seg"><button class="btn pfMain" id="zuWin">+ ${ft('Victoire|Win|Victoria')}</button>
-      <button class="btn" id="zuLoss">+ ${ft('Défaite|Loss|Derrota')}</button>
+      <div class="zuActs"><div class="seg"><button class="btn" id="zuUndo" ${stats.fights.some(f=>f.stocked)?'':'disabled'} title="Annuler le dernier combat">−1</button><button class="btn pfMain" id="zuCombat" ${zuAvailable(z,m)>0?'':'disabled'}>+1 combat</button>
       <button class="btn" id="zuHistory">${pfClock} ${ft('Combats|Fights|Combates')} (${fmt.format(wins+losses)})</button></div>
       <small>${ft("Compteurs de la combinaison sélectionnée|Counters for the selected combination|Contadores de la combinación seleccionada")}</small></div>
       <div class="summary">
-      ${mk("Victoires / défaites|Wins / losses|Victorias / derrotas",fmt.format(wins)+' / '+fmt.format(losses))}
+      ${mk("Combats|Fights|Combates",fmt.format(stats.n))}
       ${mk("Valeur du butin|Loot value|Valor del botín",pfK(gross)+(missing?' *':''))}
       ${mk("Coût des Revanches|Revenge costs|Coste de revanchas",pfK(cost)+(unknown?' *':''))}
       ${mk("Gain net|Net earnings|Ganancia neta",unknown||missing||(!stats.n&&gross)?'—':pfK(net),net<0?'negative':'gold')}
       </div>
       ${unknown||missing?`<div class="pfPending">* ${ft("Net en attente de prix|Net awaiting prices|Neto pendiente de precios")} · ${[unknown?fmt.format(unknown)+' '+ft('Revanches|Revenges|revanchas'):'',missing?fmt.format(missing)+' '+ft('drops|drops|objetos'):''].filter(Boolean).join(' · ')}</div>`:''}
     </section>
+    ${zuStockHtml(z,m)}
     ${zuComparison(st)}
     <div class="section zuControls"><div class="seg">${tabs.map(([id,n,q])=>`<button type="button" class="btn ${zuFarmTab===id?'active':''}" data-zu-tab="${id}">${ft(n)} <b>${fmt.format(q)}</b></button>`).join('')}</div>
-    ${zuFarmTab!=='mob'?ledger.tools():pfHint("Chaque victoire ajoute Zuhul et les deux monstres de chaque Revanche active. Ajuste les renforts si besoin.|Each win adds Zuhul and two monsters per active Revenge. Adjust reinforcements as needed.|Cada victoria añade a Zuhul y dos monstruos por revancha. Ajusta los refuerzos si hace falta.")}</div>
+    ${zuFarmTab!=='mob'?ledger.tools():pfHint("Chaque combat ajoute les monstres sélectionnés. Corrige les compteurs si nécessaire.|Each fight adds selected monsters. Adjust counters if needed.|Cada combate añade los monstruos seleccionados. Ajusta los contadores si es necesario.")}</div>
     ${zuFarmTab==='main'?`
-      <div class="section equipGrid zuVertebra">${items[0]}<div class="zuSummary"><b>${ft('Récapitulatif|Summary|Resumen')} · ${zuRank(m)}</b>
-        <p>${fmt.format(runes)} Dracorunes · ${fmt.format(count(zuFragments))} fragments · ${fmt.format(count(zuGear))} ${ft('équipements|equipment|equipamientos')}</p></div></div>
       <div class="row">${grid('Dracorunes',runeRows,runes)}${grid('Fragments',fragRows,count(zuFragments))}</div>
-      <div class="section"><h3>${ft('Autres ressources|Other resources|Otros recursos')}</h3><div class="equipGrid">${items.slice(1).join('')}</div></div>`:
+      <div class="section equipGrid zuVertebra">${items[0]}<div class="zuSummary"><b>${ft('Récapitulatif|Summary|Resumen')} · ${zuRank(m)}</b>
+        <p>${fmt.format(runes)} Dracorunes · ${fmt.format(count(zuFragments))} fragments · ${fmt.format(count(zuGear))} ${ft('équipements|equipment|equipamientos')}</p></div></div>`:
       `<div class="section equipGrid">${(zuFarmTab==='eq'?gear:mobRows).join('')}</div>`}
-    <div class="zuActs"><small>${ft("Butin brut dans les statistiques générales. Le net déduit les Revanches ici.|Global stats show gross loot. Net here deducts Revenge costs.|Las estadísticas incluyen el botín bruto. Aquí el neto descuenta revanchas.")}</small>
-      <button class="btn small bad" id="zuReset">${ft('Réinitialiser le farm Zuhul|Reset Zuhul farm|Reiniciar farm de Zuhul')}</button></div>
-    <p class="pfNote">DOFUS © Ankama · <a href="https://dofusdb.fr/" target="_blank" rel="noopener">DofusDB</a> · <a href="https://www.dofuspourlesnoobs.com/zuhul-gardien-de-la-source.html" target="_blank" rel="noopener">Dofus pour les Noobs</a></p>
+    <div class="zuActs"><button class="btn small bad" id="zuReset">${ft('Réinitialiser le farm Zuhul|Reset Zuhul farm|Reiniciar farm de Zuhul')}</button></div>
+
   </div>`;
   app.querySelectorAll('[data-zu-mask]').forEach(b=>b.onclick=()=>{
     z.mask=Number(b.dataset.zuMask);saveDungeon('zuhul',st);render()
   });
   app.querySelectorAll('[data-zu-tab]').forEach(b=>b.onclick=()=>{zuFarmTab=b.dataset.zuTab;render()});
-  $('#zuWin').onclick=()=>zuFight(st,save);
-  $('#zuLoss').onclick=()=>zuFight(st,save,null,true);
+  $('#zuCombat').onclick=()=>{if(zuAddCombat(z,m)){save();render()}};
+  $('#zuUndo').onclick=()=>{const f=z.fights.slice().reverse().find(f=>f.mask===m&&f.stocked);if(f&&zuUndoCombat(z,f)){save();render()}};
+  $('#zuBuy').onclick=()=>zuPurchaseDialog(st,save);
+  $('#zuBuyHistory').onclick=()=>zuBuyHistory(st,save);
   $('#zuHistory').onclick=()=>zuHistory(st,save);
   $('#zuReset').onclick=()=>{
-    if(confirm(ft('Effacer tous les combats, coûts et lots de Zuhul, de R0 à R6 ? La carte reste intacte.|Delete all Zuhul fights, costs and loot from R0 to R6? Map data is preserved.|¿Borrar todos los combates, costes y lotes de Zuhul de R0 a R6? Se conserva el mapa.'))){
+    if(confirm(ft('Effacer tous les combats, coûts, stocks de revanches, achats et lots de Zuhul, de R0 à R6 ? La carte reste intacte.|Delete all Zuhul fights, costs and loot from R0 to R6? Map data is preserved.|¿Borrar todos los combates, costes y lotes de Zuhul de R0 a R6? Se conserva el mapa.'))){
       localStorage.removeItem(kDungeon('zuhul'));zuFarmTab='main';render()
     }
   };
@@ -14298,21 +14327,6 @@ function renderHome(){
       </div>
     </div>
 
-    <div class="section">
-      <div class="topline">
-        <div class="title">
-          <div class="thumb" style="width:44px;height:44px">⚙️</div>
-          <div>
-            <h2>Notes rapides</h2>
-            <p class="sub">Si une image ne s’affiche pas, vérifie que son fichier est bien présent à côté de index.html.</p>
-          </div>
-        </div>
-      </div>
-      <div class="hint">
-        ✅ Pour que toutes les images marchent : garde tes dossiers au même niveau que <b>index.html</b> (ex: <b>Comte/</b>, <b>Comtes/</b>, <b>Bethel/</b>, <b>Songes/</b> etc.).<br>
-        ✅ Toutes tes données sont en <b>local</b> (pas de cloud).
-      </div>
-    </div>
   `;
 
   activateImages(app);
@@ -15362,6 +15376,7 @@ function fmtDate(ms){
 // --- Helpers pour stats rentabilité
 function getDungeonStats(d){
   const st = ensureDungeonShape(d, loadDungeon(d.id));
+  if(d.id==='zuhul'&&st.zu?.fights)st.runs=st.zu.fights.reduce((n,f)=>n+zuCount(f),0);
   const runs = clampInt(st.runs||0);
   const km = sumKamasFromDungeon(d, st);
   const kmPerRun = runs>0 ? (km / runs) : 0;
@@ -15732,15 +15747,58 @@ const colors=['#73dfff','#ff9378','#61e4aa','#ffbd6d','#cda4ff','#f2d794','#94e3
 const units=['#7ddaff','#ff9e7d','#88e5a1','#d4afff','#ffca68','#8af1e5','#ff97c2','#c6d1ff'];
 const waveOf=n=>families.find(f=>f[1].includes(+n))?.[2];
 let s,root,cache,lang=0;
+const classes=[[1,'Féca'],[2,'Osamodas'],[3,'Enutrof'],[4,'Sram'],[5,'Xélor'],[6,'Écaflip'],[7,'Eniripsa'],[8,'Iop'],[9,'Crâ'],[10,'Sadida'],[11,'Sacrieur'],[12,'Pandawa'],[13,'Roublard'],[14,'Zobal'],[15,'Steamer'],[16,'Éliotrope'],[17,'Huppermage'],[18,'Ouginak'],[20,'Forgelance']];
+const iconClass=id=>'https://api.dofusdb.fr/img/breeds/symbol_'+id+'.png';
+const className=id=>classes.find(c=>c[0]===id)?.[1]||'Sans classe';
+const newPlan=()=>({team:Array(8).fill(null),mobs:{}});
+function cleanPlan(value){
+ const {team,mobs}=newPlan();
+ if(Array.isArray(value?.team))value.team.slice(0,8).forEach((v,i)=>{if(allowed(v)&&!team.includes(v))team[i]=v});
+ for(const [id,n] of Object.entries(value?.mobs||{}))if(names[id]&&allowed(n)&&!team.includes(n)&&!Object.values(mobs).includes(n))mobs[id]=n;
+ return {team,mobs};
+}
+function planKey(tab=s.tab,turn=s.turn,wave=s.wave){return tab===5?'dard:'+turn:tab===6?'wave:'+wave:'tab:'+tab}
+function loadPlan(){const key=planKey();const p=s.plans[key]||=newPlan();s.team=p.team;s.mobs=p.mobs;}
+function syncPlan(){s.plans[planKey()]={team:s.team,mobs:s.mobs}}
 function restore(){
  let data={};try{data=JSON.parse(localStorage.getItem(KEY))||{}}catch{}
  families[3][1][1]=data.airId===8424?8424:8425;
- const team=Array(8).fill(null),mobs={};
- if(Array.isArray(data.team))data.team.slice(0,8).forEach((v,i)=>{if(allowed(v)&&!team.includes(v))team[i]=v});
- for(const [id,n] of Object.entries(data.mobs||{}))if(waveOf(id)&&String(+id)===id&&allowed(n)&&!team.includes(n)&&!Object.values(mobs).includes(n))mobs[id]=n;
- s={hasSaved:!!localStorage.getItem(KEY),tab:2,turn:3,r:+(data.r!==0),airBoost:+(data.airBoost!==0),air:0,earth:0,ring:0,vs:[],key:null,mode:'inspect',sel:0,selected:null,ids:false,zoom:false,team,mobs,auto:true,left:true,dards:[0,2],attack:0,wave:1,showm:true,editV:false,last:'',hero:true}
+ const plans={};
+ if(data.plans)for(const [k,v] of Object.entries(data.plans))if(/^(tab|dard|wave):[0-9]+$/.test(k))plans[k]=cleanPlan(v);
+ if(!data.plans&&(data.team||data.mobs))plans['tab:2']=cleanPlan(data);
+ s={hasSaved:!!localStorage.getItem(KEY),tab:Number.isInteger(data.tab)&&data.tab>=0&&data.tab<=6?data.tab:2,turn:Number.isSafeInteger(data.turn)&&data.turn>0?data.turn:3,dardTurn:Number.isSafeInteger(data.dardTurn)&&data.dardTurn>0?data.dardTurn:1,r:+(data.r!==0),airBoost:+(data.airBoost!==0),air:0,earth:0,ring:0,vs:[],key:null,mode:'inspect',sel:0,selected:null,ids:false,zoom:false,plans,team:[],mobs:{},comp:Array.from({length:8},(_,i)=>classes.some(c=>c[0]===data.comp?.[i])?data.comp[i]:null),ends:data.ends||{},dead:Array.isArray(data.dead)?data.dead.slice(0,2):[null,null],manual:data.manual||{},assets:data.assets||{},stats:data.stats||{},attack:0,wave:[1,2,3,4].includes(data.wave)?data.wave:1,showm:true,editV:false,last:'',hero:true,mobPicker:false};
+ while(s.dead.length<2)s.dead.push(null);
+ loadPlan();
 }
-function save(){try{s.hasSaved=true;localStorage.setItem(KEY,JSON.stringify({team:s.team,r:s.r,airBoost:s.airBoost,mobs:s.mobs,airId:families[3][1][1]}))}catch{}}
+function save(){try{syncPlan();s.hasSaved=true;localStorage.setItem(KEY,JSON.stringify({tab:s.tab,turn:s.turn,dardTurn:s.dardTurn,wave:s.wave,plans:s.plans,comp:s.comp,ends:s.ends,dead:s.dead,manual:s.manual,assets:s.assets,stats:s.stats,r:s.r,airBoost:s.airBoost,airId:families[3][1][1]}))}catch(e){console.warn('Sauvegarde carte',e)}}
+const stateIcons=['pv','neutre','terre','feu','eau','air'];
+const statNames=['Vitalité','Neutre','Terre','Feu','Eau','Air'];
+const baseStats={8375:[6600,1,17,6,10,3],8376:[5000,9,3,5,3,19],2691:[30000,null,null,null,null,null],vest:[20000,null,null,null,null,null]};
+const statIcon=(key)=>s.assets[key]?'<img src="'+s.assets[key]+'" alt="">':'';
+function assetPicker(){
+ const d=pfDialog('Images officielles','Carte Zuhul',`<div class="pfScroll">${[['vest','Vestige Ébène'],['invuDist','Invulnérable à distance'],['invuMelee','Invulnérable en mêlée'],['enemyBase','Socle ennemi'],['allyBase','Socle allié'],...stateIcons.map((k,i)=>[k,statNames[i]])].map(([k,label])=>`<label style="display:flex;align-items:center;gap:8px;margin:9px 0">${s.assets[k]?'<img style="width:28px;height:28px;object-fit:contain" src="'+s.assets[k]+'">':''}<span style="flex:1">${label}</span><input type="file" accept="image/png,image/webp,image/jpeg" data-asset="${k}" style="width:180px"></label>`).join('')}</div><p class="pfNote">Les images du jeu que tu importes sont enregistrées localement. Aucun sprite non officiel n’est généré.</p><div class="pfFoot"><button type="button" class="btn" data-close>Fermer</button></div>`,true);
+ d.querySelectorAll('[data-asset]').forEach(x=>x.onchange=()=>readAsset(x.files[0],x.dataset.asset,()=>{d.close();draw();assetPicker()}));
+}
+function readAsset(file,key,done){if(!file)return;if(file.size>300000){alert('Image trop volumineuse (300 Ko maximum).');return}if(!['image/png','image/webp','image/jpeg'].includes(file.type))return;
+ const reader=new FileReader();reader.onload=()=>{s.assets[key]=reader.result;save();done()};reader.readAsDataURL(file)}
+function teamPicker(j){
+ const d=pfDialog('Personnage '+(j+1),'Classe',`<div class="zuClassGrid">${classes.map(([id,n])=>`<button class="btn ${s.comp[j]===id?'gold':''}" type="button" data-c="${id}"><img src="${iconClass(id)}" alt="" onerror="this.hidden=true"><span>${n}</span></button>`).join('')}</div><div class="pfFoot"><button class="btn" type="button" id="zNoClass">Sans classe</button><button class="btn" type="button" id="zCreature" ${s.comp[j]?'':'disabled'}>Importer sprite créature</button><button class="btn gold" type="button" id="zPlaceClass">Placer</button></div><input type="file" accept="image/png,image/webp,image/jpeg" hidden id="zClassFile">`,true);
+ const place=id=>{s.comp[j]=id;s.mode='team';s.sel=j;s.selected=s.team[j];save();d.close();draw()};
+ d.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>place(+b.dataset.c));
+ $('#zNoClass',d).onclick=()=>place(null);$('#zPlaceClass',d).onclick=()=>place(s.comp[j]);
+ $('#zCreature',d).onclick=()=>$('#zClassFile',d).click();
+ $('#zClassFile',d).onchange=e=>readAsset(e.target.files[0],'class'+s.comp[j],()=>{d.close();draw();teamPicker(j)});
+}
+function mobInfo(id){
+ const name=id==='vest'?'Vestige Ébène':id==2691?'Dard d’Ivoire':names[id]?.[0]||'Monstre';
+ const img=id==='vest'?s.assets.vest:I[id==2691?2691:names[id]?.[1]];
+ const saved=s.stats[id],base=baseStats[id];
+ const d=pfDialog(name,'Caractéristiques',`<div class="pfStock">${img?'<img src="'+img+'" alt="">':''}<div id="zStatNote">${saved?'Valeurs enregistrées en combat':base?(id==2691||id==='vest'?'PV de référence · guide Zuhul':'Grade 1 hors Zuhul · à confirmer en combat'):'Valeurs à vérifier en combat'}</div></div><div class="pfFields zuStatFields">${statNames.map((n,i)=>`<label>${statIcon(stateIcons[i])}${n}${i?' (%)':''}<input type="number" step="1" id="zStat${i}" value="${(saved||base)?.[i]??''}" placeholder="—"></label>`).join('')}</div><div class="pfFoot"><button class="btn" type="button" id="zStatSource">Source</button><button type="button" class="btn" data-close>Fermer</button><button class="btn gold" type="submit">Enregistrer les valeurs</button></div>`);
+ $('#zStatSource',d).onclick=()=>window.open(id==='vest'||id==2691?'https://www.dofuspourlesnoobs.com/zuhul-gardien-de-la-source.html':'https://www.dofusteam.fr/codex/'+id,'_blank','noopener');
+ pfSubmit(d,()=>{s.stats[id]=statNames.map((_,i)=>{const v=$('#zStat'+i,d).value;return v===''?null:Number(v)});save();draw()});
+ // Récupération des grades de base, si l’API publique est accessible au navigateur.
+ if(!saved&&!base&&names[id])fetch('https://api.dofusdb.fr/monsters/'+id).then(r=>r.ok?r.json():Promise.reject()).then(x=>{if(!d.isConnected)return;const g=x.grades?.find(g=>g.level===200)||x.grades?.[0];if(!g)return;const vals=[g.lifePoints,g.neutralResistance,g.earthResistance,g.fireResistance,g.waterResistance,g.airResistance];vals.forEach((v,i)=>{if(Number.isFinite(v)&&!$('#zStat'+i,d).value)$('#zStat'+i,d).value=v});$('#zStatNote',d).textContent='Données de base · niveau '+g.level+' · à confirmer en combat';}).catch(()=>{});
+}
 const t=a=>a.split('|')[lang]||a.split('|')[0];
 const art=(id)=>`<img src="${I[id]}" alt="">`;
 const C=(name,v,label,pressed=false,cls='',attrs='')=>`<button type="button" class="${cls}" data-a="${name}" data-v="${v}" ${pressed==null?'':'aria-pressed="'+pressed+'"'} ${attrs}>${label}</button>`;
@@ -15748,7 +15806,7 @@ const image=(id,x,y,w,h=w,extra='')=>`<image href="${I[id]}" x="${x}" y="${y}" w
 const headline=['Matrice Turquoise|Turquoise Matrix|Matriz Turquesa','Éruption Pourpre|Crimson Eruption|Erupción Púrpura','Ouragan Émeraude|Emerald Hurricane|Huracán Esmeralda','Geyser Ocre|Ochre Geyser|Géiser Ocre','Fissure d’Ébène|Ebony Rift|Fisura de Ébano','Dards d’Ivoire|Ivory Stingers|Aguijones de Marfil','Renforts|Reinforcements|Refuerzos'];
 const shorts=['Prison|Prison|Prisión','Éruption|Eruption|Erupción','Ouragan|Hurricane|Huracán','Geyser|Geyser|Géiser','Fissure|Rift|Fisura','Dards|Stingers|Aguijones','Renforts|Waves|Refuerzos'];
 const elements=['Turquoise|Turquoise|Turquesa','Pourpre|Crimson|Púrpura','Émeraude|Emerald|Esmeralda','Ocre|Ochre|Ocre','Ébène|Ebony|Ébano','Ivoire|Ivory|Marfil','Vagues|Waves|Oleadas'];
-const pos=['Gauche|Left|Izquierda','Bas|Bottom|Abajo','Droite|Right|Derecha'];
+const pos=['Gauche|Left|Izquierda','Milieu bas|Bottom middle|Centro inferior','Droite|Right|Derecha'];
 const ic=[15850,15851,15852,15853,15854,2691,15885];
 const xy=n=>[183+28*(n%14*2+(Math.floor(n/14)&1)),57+14*Math.floor(n/14)];
 const tile=(n,fill,attr='')=>{let [x,y]=xy(n);return `<path d="M${x} ${y-14}l28 14 -28 14 -28 -14Z" fill="${fill}" ${attr}/>`};
@@ -15759,14 +15817,44 @@ const line=(label,content)=>`<h4>${label}</h4><div class="controls">${content}</
 const both=()=>t('Cumul|All|Todas');
 const vars=(k,num)=>[both(),...Array.from({length:num},(_,i)=>''+(i+1))].map((v,i)=>C(k,i,v,s[k]==i)).join('');
 const preview=(n,k)=>patterns(k).filter(row=>row.includes(n)).length;
-function ds(){
- if(!s.auto)return s.dards;
- let a=s.left?0:2,b=2-a;
- for(let i=1;i<s.turn;i+=2){const next=3-a-b;b=a;a=next}
- return [a,b]
+function phaseAt(turn){
+ let start=5;
+ // Explicit phase ends are overrides; future cycles default to ending the first possible turn.
+ const overrides=Object.keys(s.ends).map(Number).filter(n=>Number.isSafeInteger(n)&&n>=5).sort((a,b)=>a-b);
+ for(const key of overrides){
+  if(key<start||(key-start)%6!==0)continue;
+  if(turn<key){const near=start+Math.max(0,Math.floor((turn-start)/6))*6;if(near!==key)return {start:near,end:near,active:turn===near}}
+  start=key;
+  const end=Math.max(start,Number(s.ends[start])||start);
+  if(turn<=end+5)return {start,end,active:turn>=start&&turn<=end};
+  start=end+6;
+ }
+ start+=Math.max(0,Math.floor((turn-start)/6))*6;
+ return {start,end:start,active:turn===start}
 }
-const mobEnabled=id=>(s.r||waveOf(id)!==4)&&(s.airBoost||waveOf(id)!==2);
-const mobVisible=id=>(s.showm||s.tab===6)&&waveOf(id)<=(s.tab===6?s.wave:s.turn)&&mobEnabled(id);
+let dardCacheKey='',dardCache=null;
+function dardSim(turn=s.turn){
+ const key=JSON.stringify([turn,s.ends,s.dead,s.manual]);
+ if(key===dardCacheKey&&dardCache)return dardCache;
+ let p=[0,2],next=1,unknown=false,phase=phaseAt(1);
+ for(let t=1;t<=turn;t++){
+  if(t>phase.end+5)phase=phaseAt(t);
+  for(let i=0;i<2;i++)if(s.dead[i]!=null&&s.dead[i]<=t)p[i]=null;
+  const alive=p.map((v,i)=>s.dead[i]==null||s.dead[i]>t?i:null).filter(i=>i!=null);
+  if(alive.length===1){const i=alive[0],v=s.manual[t];if(Number.isInteger(v)&&v>=0&&v<=2){p[i]=v;unknown=false}}
+  if(t===turn)break;
+  const frozen=t>=phase.start&&t<phase.end;
+  if(t>=next&&!frozen){
+   if(alive.length===2){const n=3-p[0]-p[1];p=[n,p[0]];unknown=false}
+   else if(alive.length===1){p[alive[0]]=null;unknown=true}
+   next=t+2;
+  }
+ }
+ dardCacheKey=key;return dardCache={p,unknown,phase:phaseAt(turn)}
+}
+function ds(){return dardSim().p.filter(v=>v!=null)}
+const mobEnabled=id=>!!names[id];
+const mobVisible=id=>mobEnabled(id);
 function init(){
  if(!s||!localStorage.getItem(KEY)&&s.hasSaved)restore();
  lang=({en:1,es:2})[localStorage.getItem('picofus:language')]||0;
@@ -15809,8 +15897,8 @@ img{display:block;object-fit:contain;user-select:none;pointer-events:none}
 .viewport.big .canvas{width:max(155%,870px);max-width:1800px}
 .viewport.big{max-height:min(65vh,680px)}
 .tile{stroke:#493b2d8c;stroke-width:1;cursor:pointer}
-.tile.hot,.tile:hover{stroke:#fff;stroke-width:3.2;filter:brightness(1.14)}
-.decals{pointer-events:none}
+.tile.hot,.tile:hover{filter:brightness(1.08)}
+.decals{pointer-events:none}.mobHit{pointer-events:all;cursor:pointer}.mobHit:hover{filter:brightness(1.13)}.unit img{width:24px;height:24px}.unit .numMini{position:absolute;right:1px;bottom:0;font-size:10px;font-weight:800;background:#14151b;border-radius:4px;padding:0 3px}.manualRing{pointer-events:none}
 .stamp{font-size:14px;fill:white;font-weight:780;paint-order:stroke;stroke-linejoin:round;stroke:#131217db;stroke-width:3.7px;pointer-events:none;text-anchor:middle}
 .avatar{filter:drop-shadow(0 4px 3px #110d16a1)}
 .focus{fill:none;stroke:#fff;stroke-width:3.6;filter:drop-shadow(0px 0px 1.9px #111)}
@@ -15893,7 +15981,7 @@ a{color:var(--amber)}
  <div id="zuRoot"><div class="hero" style="--hero:url(${I.cover})">
  <div><div class="kicker">${t('Pinacle du Temple · Niv. 1 600|Temple Pinnacle · Lv. 1,600|Pináculo del templo · Niv. 1600')}</div>
  <h2>${t('Zuhul, le Gardien|Zuhul the Guardian|Zuhul el Guardián')}</h2></div>
- <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><a href="#/d/zuhul" style="border:1px solid #bf985c;border-radius:10px;padding:8px 12px;color:#ffdd97;background:#251f16;font-size:14px;text-decoration:none">${t('Farm Zuhul|Zuhul farm|Farm de Zuhul')} ↗</a><div class="mode" id="ranks"></div></div></div>
+ </div>
  <nav class="timeline" aria-label="${t('Tours et outils|Turns and tools|Turnos y herramientas')}" id="tabs"></nav>
  <div class="planner">
  <div class="main"><div class="board"><div class="stage">
@@ -15913,13 +16001,13 @@ a{color:var(--amber)}
  <div class="side"><section class="panel" id="options"></section><section class="panel inspect" id="inspect" aria-live="polite"></section></div>
  </div>
  <details><summary>${t('Données, sources et limites|Data, sources and limitations|Datos, fuentes y límites')}</summary>
- <p>${t('DOFUS 3.8.4.9 · Niveau 1 600. Modifie la revanche Air dans Ouragan (T3) et la revanche Ébène en haut de la carte. Les quatre autres revanches restent actives. Les tours correspondent au premier cycle. Les repères ne se déplacent pas automatiquement.|DOFUS 3.8.4.9 · Level 1,600. Switch Air in Hurricane (T3) and Ebony at the top. The other four revenges stay active. Turns refer to the first cycle. Positions are static.|DOFUS 3.8.4.9 · Nivel 1600. Cambia la revancha de aire en Huracán (T3) y la de ébano arriba. Las otras cuatro siguen activas. Los turnos indican el primer ciclo. Las posiciones son fijas.')}</p>
+ <p>${t('DOFUS 3.8.4.9 · Niveau 1 600. Modifie Air dans Ouragan et Ébène dans Fissure. Les placements sont indépendants par onglet. Le simulateur des Dards utilise les tours de fin de Fissure renseignés.|DOFUS 3.8.4.9 · Level 1,600. Switch Air in Hurricane (T3) and Ebony at the top. The other four revenges stay active. Turns refer to the first cycle. Positions are static.|DOFUS 3.8.4.9 · Nivel 1600. Cambia la revancha de aire en Huracán (T3) y la de ébano arriba. Las otras cuatro siguen activas. Los turnos indican el primer ciclo. Las posiciones son fijas.')}</p>
  <p>${t('Ouragan Émeraude · Chaque configuration correspond à un groupe du sort de pose 33124. Sans la revanche Air, les trois glyphes sont les mêmes qu’en R0. Le cumul indique le nombre de configurations qui touchent chaque case.|Emerald Hurricane · Each pattern corresponds to one group in spell 33124. With Air off, the three glyphs match R0. The combined view counts the patterns hitting each cell.|Huracán Esmeralda · Cada configuración corresponde a un grupo del hechizo 33124. Sin la revancha de aire, los tres glifos son los mismos que en R0. La vista combinada cuenta las configuraciones que afectan a cada casilla.')}
  <a href="https://api.dofusdb.fr/spell-levels?spellId=33124" target="_blank" rel="noopener">DofusDB · 33124</a> · <a href="https://api.dofusdb.fr/spell-levels?spellId=33128" target="_blank" rel="noopener">33128</a> · <a href="https://api.dofusdb.fr/spell-levels?spellId=33387" target="_blank" rel="noopener">33387</a></p>
  <p>${t('La grille reprend les 304 cases des deux damiers. Les neuf cases en pointillé ne figurent sur aucun îlot ni dans la fissure des deux modes. Par prudence elles sont exclues des placements et du décompte des cases à l’abri. Une case hors zone peut être occupée ou visée par un autre sort.|The two patterns cover 304 cells. Nine dotted edges are outside both island and rift masks. They are excluded from placements and safe counts. Other attacks may still affect a cell.|Los dos tableros cubren 304 casillas. Nueve bordes punteados no están en las islas ni en las fisuras. Se excluyen de la colocación y del recuento en zona segura. Otros ataques pueden afectar a una casilla.')}</p>
  <p>${t('Sorts|Spells|Hechizos')} 33376–33380 · 33103 · 33124 · 33135 · 33146 · 33402 · 33161 / 33411 · 33638 / 33408. ${t('Dards|Stingers|Aguijones')} 33261 · 33291 · 33187 · 33195 · 33770 · 33788. ${t('Renforts|Waves|Refuerzos')} 33579 / 33431.
  <br><a href="https://github.com/ledouxm/dofus-sqlite/releases/tag/v6.0_3.8.4.9" target="_blank" rel="noopener">DOFUS 3.8.4.9 · ledouxm</a> · <a href="https://www.dofuspourlesnoobs.com/zuhul-gardien-de-la-source.html" target="_blank" rel="noopener">Dofus pour les Noobs</a> · DOFUS © Ankama Games · Picofus</p>
- </details></div>`;
+ <p>${C("assets",0,"Importer les assets officiels",null)}</p></details></div>`;
  cache=id=>root.getElementById(id);
  cache('mat').addEventListener('pointerover',e=>{let n=Number(e.target.dataset.n);if(Number.isInteger(n))hover(n)});
  cache('mat').addEventListener('pointerleave',()=>hover(s.selected));
@@ -15936,28 +16024,35 @@ a{color:var(--amber)}
   const a=el.dataset.a,v=+el.dataset.v;
   action(a,v);if(event.detail===0)root.querySelector(`[data-a="${a}"][data-v="${v}"]`)?.focus({preventScroll:true})
  });
+ root.addEventListener('change',e=>{if(e.target.id==='phaseEnd'){const k=phaseAt(s.turn).start,n=Number(e.target.value);if(Number.isSafeInteger(n)&&n>=k){s.ends[k]=n;for(const x of Object.keys(s.ends))if(+x>k)delete s.ends[x];save();draw()}}});
  draw()
 }
 function action(a,v){
  s.last='';
- if(a==='jump'){s.ring=0;if(v===2)s.air=0;if(v===3)s.earth=0}if(a==='tab'||a==='jump'){s.tab=v;if(v<=4)s.turn=v+1;if(v===6)s.turn=s.wave;if(s.mode!=='team')s.mode='inspect';s.editV=false}
+ if(a==='assets'){assetPicker();return} if(a==='unit'){teamPicker(v);return} if(a==='info'){mobInfo(v===99999?'vest':v);return}
+ if(a==='copyPlan'){const key=s.tab===5?'dard:'+(s.turn-1):s.tab===6?'wave:'+(s.wave-1):'tab:'+(s.tab-1);if(s.plans[key]&&(!s.team.some(x=>x!=null)&&!Object.keys(s.mobs).length||confirm('Remplacer les placements actuels par ceux du tour précédent ?'))){const p=cleanPlan(s.plans[key]);s.team=p.team;s.mobs=p.mobs;save();draw()}return}
+ if(a==='mobPicker'){s.mobPicker=!s.mobPicker;draw();return}
+ syncPlan();const oldKey=planKey();
+ if(a==='jump'){s.ring=0;if(v===2)s.air=0;if(v===3)s.earth=0}if(a==='tab'||a==='jump'){s.tab=v;if(v<=4)s.turn=v+1;if(v===6)s.turn=s.wave;if(v===5)s.turn=s.dardTurn||1;if(s.mode!=='team')s.mode='inspect';s.editV=false}
  if(a==='airBoost'&&v!==s.airBoost){
   s.airBoost=v;
   if(s.mode==='mob'&&waveOf(s.sel)===2)s.mode='inspect';
   save()
  }
- if(a==='r'){s.r=v;s.ring=0;s.vs=[];s.editV=false;s.mode='inspect';s.wave=Math.min(v?4:3,s.wave);if(s.tab===6)s.turn=s.wave;save()}
- if(['earth','air','wave','ring','attack','turn'].includes(a)){s[a]=v;if(a==='wave'){s.mode='inspect';s.turn=v}if(a==='turn')s.auto=true}
+ if(a==='r'){s.r=v;s.ring=0;s.vs=[];s.editV=false;s.mode='inspect';save()}
+ if(['earth','air','wave','ring','attack','turn'].includes(a)){s[a]=v;if(a==='wave'){s.mode='inspect';s.turn=v}if(a==='turn'){s.turn=Math.max(1,v);s.dardTurn=s.turn}}
  if(['ids','zoom','hero','showm'].includes(a))s[a]=!s[a];
- if(a==='priority'){s.auto=true;s.left=v===0}
- if(a==='toggleD'){s.dards=[...ds()];s.auto=false;const k=s.dards.indexOf(v);if(k>=0)s.dards.splice(k,1);else{s.dards.push(v);if(s.dards.length>2)s.dards.shift()}}
+ if(a==='dead'){s.dead[v]=s.dead[v]!=null&&s.dead[v]<=s.turn?null:s.turn;save()}
+ if(a==='dpos'){s.manual[s.turn]=v;save()}
+ if(a==='endPhase'){const k=phaseAt(s.turn).start;s.ends[k]=v;for(const x of Object.keys(s.ends))if(+x>k)delete s.ends[x];save()}
+ if(a==='phaseSelect'){s.turn=v;s.dardTurn=v}
  if(a==='allv'){s.vs=[];s.editV=false;s.mode='inspect'}
  if(a==='sim'){s.vExample=true;s.vs=Z.vest[s.r].map(list=>list[Math.floor(Math.random()*list.length)]);s.mode='inspect';s.editV=false}
  if(a==='vmanual'){if(s.vExample)s.vs=[];s.vExample=false;s.mode=s.mode==='vest'?'inspect':'vest';s.editV=s.mode==='vest'}
  if(a==='alt'){const ar=families[3][1],was=ar[1],next=was===8425?8424:8425;if(s.mobs[was]){s.mobs[next]=s.mobs[was];delete s.mobs[was]}ar[1]=next;s.mode='inspect';save()}
  if(a==='key')s.mode=s.mode==='key'?'inspect':'key';
  if(a==='nokey'){s.mode='inspect';s.key=null}
- if(a==='unit'||a==='mob'){
+ if(a==='mob'){
   const m=a==='unit'?'team':'mob';if(m==='mob')s.showm=true;
   s.mode=s.mode===m&&s.sel===v?'inspect':m;s.sel=v;s.editV=false;
   s.selected=(m==='team'?s.team[v]:s.mobs[v])??null;
@@ -15969,7 +16064,8 @@ function action(a,v){
  }
  if(a==='remove'){if(s.mode==='mob')delete s.mobs[s.sel];else if(s.mode==='team')s.team[s.sel]=null;s.mode='inspect';save()}
  if(a==='cell'){s.mode='inspect';s.editV=false;s.selected=v}
- draw();
+ if(planKey()!==oldKey){loadPlan();s.selected=null;s.mode='inspect';s.mobPicker=false;}
+ save();draw();
  if(a==='zoom'&&s.zoom){let el=cache('vp');el.scrollLeft=(el.scrollWidth-el.clientWidth)/2;el.scrollTop=(el.scrollHeight-el.clientHeight)/2}
 }
 function select(n){
@@ -15986,7 +16082,7 @@ function select(n){
   else if(own[s.sel]===n){if(s.mode==='team')s.team[s.sel]=null;else delete s.mobs[s.sel];s.mode='inspect'}
   else if(Object.entries(s.mobs).some(([id,cell])=>cell===n&&!mobEnabled(id)))s.last=t('Case réservée par un renfort masqué. Réactive sa revanche pour déplacer son repère.|A hidden reinforcement has this cell. Re-enable its revenge to move it.|Un refuerzo oculto ocupa esta casilla. Reactiva su revancha para moverlo.')
   else if(s.team.includes(n)||Object.values(s.mobs).includes(n))s.last=t('Case occupée par un repère.|Cell already marked.|Casilla ya marcada.');
-  else {own[s.sel]=n;if(s.mode==='team'&&s.sel<3&&s.team[s.sel+1]==null)s.sel++;else s.mode='inspect'}
+  else {own[s.sel]=n;s.mode='inspect';s.selected=null;s.last=''}
   save()
  }
  draw()
@@ -15995,7 +16091,7 @@ function hover(n){
  cache('hot').innerHTML='';let el=cache('tip');
  if(n==null){el.hidden=true;return}
  el.hidden=false;el.textContent=caseWord()+' '+n+' · '+explain(n);
- let dest=s.tab===4&&Z.rings[s.r].find(v=>v[0]===n),mark=tile(n,'none','class="focus"');
+ let dest=s.tab===4&&Z.rings[s.r].find(v=>v[0]===n),mark=s.team.includes(n)||Object.values(s.mobs).includes(n)?'':tile(n,'none','class="focus"');
  if(dest){
   const [x,y]=xy(n),[x2,y2]=xy(dest[1]);
   mark+=`<path d="M${x} ${y} Q${(x+x2)/2} ${(y+y2)/2-72} ${x2} ${y2}" fill="none" stroke="#fff5aa" stroke-width="4" stroke-dasharray="7 7"/><ellipse cx="${x2}" cy="${y2}" rx="30" ry="17" stroke="#fff8b6" stroke-width="4" fill="none"/>${textAt(x2,y2-26,t('Arrivée|Exit|Llegada')+' '+dest[1],'style="font-size:19px"')}`
@@ -16008,7 +16104,7 @@ function risk(n,tab=s.tab){
  if(tab===1)return +Z.fire.includes(n);
  if(tab===2||tab===3){let k=tab===2?'air':'earth';return s[k]?+patterns(k)[s[k]-1].includes(n):preview(n,k)}
  if(tab===4)return +(Z.crack[s.r].includes(n)||!!Z.shrink[s.r][s.ring-1]?.includes(n));
- if(tab===5)return ds().filter(d=>Z.dards[d][['smash','whip','fall'][s.attack]].includes(n)).length;
+ if(tab===5)return dardSim().phase.active?0:ds().filter(d=>Z.dards[d][['smash','whip','fall'][s.attack]].includes(n)).length;
  return 0
 }
 function explain(n){
@@ -16034,12 +16130,15 @@ function explain(n){
  if(s.tab===5&&r)return ds().filter(d=>Z.dards[d][['smash','whip','fall'][s.attack]].includes(n)).map(d=>t(pos[d])).join(' + ');
  return r?t('Dans la zone|In zone|En la zona'):t('Hors zone|Outside|Fuera de zona')
 }
+function externalImg(src,x,y,w,h,extra=''){return src?`<image href="${src}" x="${x}" y="${y}" width="${w}" height="${h}" ${extra}/>`:''}
+function baseRing(x,y,ally=false){const asset=s.assets[ally?'allyBase':'enemyBase'];return asset?externalImg(asset,x-24,y-12,48,24):`<ellipse class="manualRing" cx="${x}" cy="${y}" rx="21" ry="10" fill="none" stroke="${ally?'#42a8ff':'#fa3d45'}" stroke-width="3"/>`}
 function symbol(x,y,k){
- const c=k?'#feae42':'#1de4f1';
- return `<g transform="translate(${x} ${y})"><ellipse rx="19" ry="9" fill="#211538" stroke="${c}" stroke-width="3"/><path d="M-14 -14L-9 -32 0 -45 10 -31 14 -14 0 0Z" fill="#2b183a" stroke="#1b112b" stroke-width="3"/><path d="M0 -43L10 -30 12 -16 3 -8 -2 -27Z" fill="#955db9"/><path d="M0 -43L-11 -24 -2 -26 2 -12 7 -22Z" fill="#64368c"/><path d="M-12 -14L-5 -14 0 -24 6 -14 12 -15 0 -5Z" fill="${c}"/><path d="M-2 -39L3 -32 4 -26" fill="none" stroke="#f8d5ff" stroke-width="2"/></g>`
+ const key=k?'invuMelee':'invuDist',label=k?'Invulnérable en mêlée':'Invulnérable à distance';
+ const sprite=s.assets.vest;
+ return `<g class="mobHit" data-a="info" data-v="99999"><title>Vestige Ébène · ${label}</title>${baseRing(x,y)}${sprite?externalImg(sprite,x-25,y-48,50,50):textAt(x,y-10,'Vestige','style="font-size:12px"')}${s.assets[key]?externalImg(s.assets[key],x-12,y-72,24,24):textAt(x,y-52,k?'Invu mêlée':'Invu distance','style="font-size:11px"')}</g>`
 }
 function drawMap(){
- const tab=s.tab,d=ds(),r=s.r;
+ const tab=s.tab,d=ds(),r=s.r,sim=dardSim();
  let grid='',marks='',under='',pawns='',labels='';
  const leg=(c,word,kind='')=>`<span><i class="${kind}" style="background:${c}"></i>${word}</span>`;
  const b='#b7ac98',w='#fff9e6',base=n=>(Math.floor(n/14)&1)?w:b;
@@ -16054,7 +16153,7 @@ function drawMap(){
  if(tab===3)legend=!s.earth?leg(brown[0],t('Un damier|One pattern|Un tablero'))+leg(brown[1],t('Les deux damiers|Both patterns|Ambos tableros')):leg(brown[1],t('Geyser principal|Main geyser|Géiser principal'))+leg(brown[0],t('Retombées|Splash|Salpicaduras'))+leg(w,safe);
  if(tab===4)legend=leg('#9254bd',t('Fissure|Rift|Fisura'))+leg('',t('Portail|Portal|Portal'),'ring')+leg('#13d9f5',t('Frapper en mêlée|Hit in melee|Golpear cuerpo a cuerpo'),'dot')+leg('#ffac33',t('Frapper à distance|Hit at range|Golpear a distancia'),'diamond')+(s.ring?leg('#db80ce',t('Bordure|Edge|Borde')):'');
  if(tab===5)legend=leg('#f8994d',t('Zone d’un Dard|One stinger|Un aguijón'))+(d.length===2?leg('#bc325a',t('Recouvrement|Overlap|Solapamiento')):'')+leg(w,safe);
- if(tab===6)legend=leg('#4ac0ff',t('Prison Turquoise|Turquoise prison|Prisión Turquesa'))+leg('#fee096',t('Renfort placé à la main|Manually placed|Posición manual'),'ring');
+ if(tab===6)legend=leg('#4ac0ff',t('Prison Turquoise|Turquoise prison|Prisión Turquesa'))+leg('#fa3d45',t('Ennemi placé|Placed enemy|Enemigo colocado'),'ring');
  for(const n of Z.arena){
   const [x,y]=xy(n),q=risk(n),isEdge=edge.includes(n);
   let fill=base(n),odd=Math.floor(n/14)&1;
@@ -16075,7 +16174,7 @@ function drawMap(){
   }
   if(tab===0&&n===s.key)marks+=`<ellipse cx="${x}" cy="${y}" rx="15" ry="8" fill="#91dfff" stroke="white" stroke-width="3"/>`;
   if(s.ids)labels+=textAt(x,y+5,n);
-  if(s.selected===n)pawns+=tile(n,'none','class="focus"');
+  if(s.selected===n&&s.mode!=='inspect')pawns+=tile(n,'none','class="focus"');
  }
  under+=Z.boss.map(n=>tile(n,Math.floor(n/14)%2?'#d8825c':'#b86343','stroke="#783920" stroke-width="1.1"')).join('');
  under+=tile(166,'#7282a4','stroke="#504950"');
@@ -16085,12 +16184,12 @@ function drawMap(){
   const z=Z.dards[i],[x,y]=xy(z.id),on=d.includes(i);
   under+=z.hit.map(n=>tile(n,on?'#ae573c':'#b5a68f',`stroke="${on?'#783922':'#897964'}" stroke-width="1.35"`)).join('');
   if(on){let X=x+[-26,-48,42][i],Y=y+[7,35,34][i];
-    under+=image(2691,X-62,Y-119,124,137,i===2?`transform="translate(${X*2} 0) scale(-1 1)"`:'')
+    under+=`<g class="mobHit" data-a="info" data-v="2691">${image(2691,X-62,Y-119,124,137,i===2?`transform="translate(${X*2} 0) scale(-1 1)"`:'')}${textAt(X,Y-92,'#'+(sim.p.indexOf(i)+1),'style="font-size:22px"')}</g>`
   }
   if(tab===5)under+=textAt(x,y+17,t(pos[i])+' · '+z.id,'style="font-size:17px"');
  }
  under+=Z.prison.map(n=>tile(n,(tab===0||tab===6)?(Math.floor(n/14)%2?'#4793cc':'#3466a0'):'#b1aa9c','stroke="#4a494b" stroke-width="1"')).join('');
- if(tab===0||tab===6)under+=image(2675,252,117,64)+image(2676,308,116,65)+textAt(294,213,t('Prison|Prison|Prisión'),'style="font-size:17px"');
+ if(tab===0||tab===6)under+=`<g class="mobHit" data-a="info" data-v="8375">${image(2675,407-30,169-49,60,55)}</g><g class="mobHit" data-a="info" data-v="8376">${image(2676,463-30,169-49,60,55)}</g>`+textAt(435,213,t('Prison|Prison|Prisión'),'style="font-size:14px"');
  if(tab===4){
    Z.portal[r].forEach(n=>{
     const[x,y]=xy(n);marks+=`<g transform="translate(${x} ${y})"><ellipse rx="24" ry="12" fill="url(#halo)"/><ellipse rx="19" ry="9" fill="none" stroke="#ffe699" stroke-width="3"/><ellipse rx="11" ry="5.6" fill="#341b62" stroke="#e4a4fd" stroke-width="1.8"/></g>`
@@ -16103,13 +16202,14 @@ function drawMap(){
      if(s.vs[j]===n)pawns+=symbol(x,y,j%2)
    }));
  }
- if(tab===5&&s.attack===2)d.forEach(j=>Z.dards[j].anchors.forEach(n=>{const [x,y]=xy(n);marks+=`<path d="M${x-9} ${y}l7 -13 7 3 6 10 -10 3Z" fill="#ffefd7" stroke="#692f1e" stroke-width="2"/>`}));
+ if(tab===5&&s.attack===2&&!sim.phase.active)d.forEach(j=>Z.dards[j].anchors.forEach(n=>{const [x,y]=xy(n);marks+=`<path d="M${x-9} ${y}l7 -13 7 3 6 10 -10 3Z" fill="#ffefd7" stroke="#692f1e" stroke-width="2"/>`}));
  for (const [m,n] of Object.entries(s.mobs))if(mobVisible(m)){
   const [x,y]=xy(n);
-  pawns+=`<ellipse cx="${x}" cy="${y}" rx="18" ry="9" fill="#361f1d" stroke="#ffd176" stroke-width="3"/>`+image(names[m][1],x-26,y-47,52);
+  pawns+=baseRing(x,y)+`<g class="mobHit" data-a="info" data-v="${m}"><title>${names[m][0]}</title>${image(names[m][1],x-29,y-54,58,58)}</g>`;
  }
  s.team.forEach((n,j)=>{if(n==null)return;const [x,y]=xy(n);
-  pawns+=`<g transform="translate(${x} ${y})"><ellipse rx="17" ry="8" fill="#241a20a1"/><circle cy="-7" r="14" fill="${units[j]}" stroke="#20252c" stroke-width="3"/><text y="0" text-anchor="middle" fill="#101321" font-size="19" font-weight="850">${j+1}</text></g>`
+  const cl=s.comp[j],asset=cl&&(s.assets['class'+cl]||iconClass(cl));
+  pawns+=baseRing(x,y,true)+(asset?externalImg(asset,x-23,y-45,46,46):'')+textAt(x+15,y-21,j+1,'style="font-size:15px"')+(!s.assets['class'+cl]&&cl?textAt(x,y-2,className(cl).slice(0,3),'style="font-size:10px"'):'')
  });
  cache('vp').classList.toggle('big',s.zoom);
  cache('mat').innerHTML=grid;
@@ -16125,10 +16225,8 @@ function options(){
  let body='';
  let count=Z.arena.filter(u=>allowed(u)&&!risk(u)).length;
  if(a===0)body=`<p>${t('Les deux personnages avec le plus de PV partent en prison. Déclenche le glyphe bleu avec un personnage ou une invocation pour rendre les deux monstres vulnérables.|The two characters with the most HP go to prison. Trigger the blue glyph with a character or summon to make both monsters vulnerable.|Los dos personajes con más PV van a prisión. Activa el glifo azul con un personaje o una invocación para volver vulnerables a ambos monstruos.')}</p>
- <div class="mons">${[8375,8376].map(m=>`<span class="sw">${art(names[m][1])}${names[m][0]}</span>`).join('')}</div>
- ${notice(s.key?caseWord()+' <strong>'+s.key+'</strong>':t('1 glyphe parmi 66 cases possibles.|1 glyph among 66 possible cells.|1 glifo entre 66 casillas posibles.'))}
- <div class="btnline">${C('key',0,t('Placer le glyphe|Set glyph|Colocar glifo'),s.mode==='key')+C('nokey',0,both(),!s.key&&s.mode!=='key')}</div>
- <p class="mini">${s.mode==='key'?t('Choisis une case bleue sur la carte.|Pick a blue cell.|Elige una casilla azul.'):t('Élimine les deux monstres avant le début du T3 de Zuhul.|Defeat both monsters before Zuhul’s T3.|Elimina ambos monstruos antes del T3 de Zuhul.')}</p>`;
+ <div class="mons">${[8375,8376].map(m=>C('info',m,art(names[m][1])+names[m][0],null)).join('')}</div>
+ <p class="mini">Élimine les deux monstres avant le début du T3 de Zuhul.</p>`;
  if(a===1)body=`<p>${t('La zone rouge annoncée au T1 frappe au début du T2. Le glyphe persiste jusqu’au début du T3.|The red area announced on T1 hits at the start of T2. The glyph stays until T3 starts.|La zona roja anunciada en T1 golpea al inicio del T2. El glifo permanece hasta el inicio del T3.')}</p>
  ${notice(t('Zone fixe · 116 cases dans le sort.|Fixed area · 116 cells in the spell.|Zona fija · 116 casillas en el hechizo.'))}
  <p>${t('Évite de commencer ton tour dans le glyphe ou de le traverser. La brûlure augmente aussi les dégâts de Calcination.|Avoid starting your turn in the glyph or crossing it. The burn increases Calcination damage.|Evita iniciar el turno en el glifo o cruzarlo. La quemadura también aumenta los daños de Calcinación.')}</p>`;
@@ -16151,30 +16249,34 @@ function options(){
  if(a===4){
   const countV=s.vs.filter(Boolean).length;
   body=`<p>${t('Quitte le violet avant le début du T5. La fissure tue les personnages restés dessus.|Leave the purple area before T5. Any character still on it dies.|Sal del área violeta antes del T5. La fisura mata a los personajes que se queden allí.')}</p>
+  ${line('Renforcement Ébène',C('r',0,'Sans',!n)+C('r',1,'Avec',!!n))}
   ${line(t('Bordure si la phase continue|Edge if the phase continues|Borde si la fase continúa'),[0,...Z.shrink[n].map((x,i)=>i+1)].map(i=>C('ring',i,'T'+(i+5),s.ring===i)).join(''))}
   <h4>${n?4:2} ${t('Vestiges · |Vestiges · |Vestigios · ')}${n?8:10} ${t('cases chacun|cells each|casillas por cada uno')}</h4>
-  <div class="controls">${C('allv',0,t('Toutes|All|Todas'),!s.editV&&!countV)+C('sim',0,t('Exemple|Example|Ejemplo'),null)+C('vmanual',0,t('Placer|Place|Colocar'),s.editV)}</div>
+  <div class="controls">${C('allv',0,t('Toutes|All|Todas'),!s.editV&&!countV)+C('sim',0,t('Exemple|Example|Ejemplo'),!!countV)}</div>
   <p class="mini">${s.editV?t('Choisis un point par îlot. Un second clic le retire.|Pick a dot on each island. Click again to remove.|Elige un punto por isla. Pulsa de nuevo para quitarlo.'):countV?(s.vExample?t('Exemple simulé · |Simulated example · |Ejemplo simulado · '):t('Repères · |Markers · |Marcas · '))+s.vs.filter(Boolean).join(' · '):t('Chaque point est une apparition possible. La couleur indique comment frapper le Vestige.|Each dot is a possible spawn. The color indicates how to hit the Vestige.|Cada punto es una aparición posible. El color indica cómo golpear al Vestigio.')}</p>
   ${notice(t('<strong>Portails de déplacement uniquement.</strong> Sélectionne un anneau pour voir sa sortie. Aucun tir à travers.|<strong>Movement only.</strong> Select a ring to see the exit. No attacks through portals.|<strong>Solo para desplazarse.</strong> Selecciona un anillo para ver la salida. No se puede atacar por los portales.'))}
   <p class="traj">${(n?[271,387,495,379,271]:[311,456,311]).join(' › ')}</p>`
  }
- if(a===5)body=`<p>${t('Au début du tour, avant la téléportation de fin des tours impairs.|Start of turn, before the teleport at the end of odd turns.|Inicio del turno, antes del teletransporte al final de turnos impares.')}</p>
- <div class="controls">${[1,2,3,4,5].map(i=>C('turn',i,'T'+i,s.turn===i&&s.auto)).join('')}</div>
- ${line(t('Premier Dard à jouer au T1|First stinger on T1|Primer aguijón en T1'),[0,2].map(i=>C('priority',i,t(pos[i]),s.auto&&s.left===(i===0))).join(''))}
- ${line(t('Positions · 0 à 2 Dards|Positions · 0 to 2 stingers|Posiciones · 0 a 2 aguijones'),pos.map((p,i)=>C('toggleD',i,t(p),ds().includes(i))).join(''))}
- <p class="mini">${s.auto?t('Rotation théorique avec deux Dards vivants. Clique une position pour modifier la carte.|Assumes both stingers survive. Select a position to edit manually.|Rotación con ambos vivos. Selecciona una posición para editar.'):t('Mode manuel. Avec un seul Dard, deux destinations sont possibles.|Manual. One remaining stinger has two possible destinations.|Modo manual. Un solo aguijón tiene dos destinos posibles.')}</p>
+ if(a===5){
+ const sim=dardSim(),ph=sim.phase;
+ body=`<div class="rule"><h4>Tour simulé · début de tour</h4><div class="btnline">${C('turn',Math.max(1,s.turn-1),'‹',null,'',s.turn===1?'disabled':'')}<b style="min-width:65px;text-align:center">T${s.turn}</b>${C('turn',s.turn+1,'›',null)}${C('turn',1,'T1',null)}</div></div>
+ <h4>Fin phase Ébène · Fissure T${ph.start}</h4>
+ <div class="controls">${[ph.start,ph.start+1,ph.start+2].map(n=>C('endPhase',n,'T'+n,ph.end===n)).join('')}</div>
+ <label class="mini" style="display:flex;gap:6px;align-items:center;margin-top:8px">Autre tour <input id="phaseEnd" type="number" min="${ph.start}" value="${ph.end}" style="background:#252529;border:1px solid #444;border-radius:7px;width:90px;padding:5px"></label>
+ <div class="dardlist">${[0,1].map(i=>C('dead',i,art(2691)+'Dard n°'+(i+1)+'<small>'+(s.dead[i]!=null&&s.dead[i]<=s.turn?'Mort':sim.p[i]==null?'Position inconnue':t(pos[sim.p[i]]))+'</small>',s.dead[i]!=null&&s.dead[i]<=s.turn)).join('')}</div>
+ ${sim.phase.active?notice('Phase Ébène · Dards immobilisés en début de tour.'):''}
+ ${[0,1].filter(i=>s.dead[i]==null||s.dead[i]>s.turn).length===1?line('Position réelle du survivant',pos.map((p,i)=>C('dpos',i,t(p),sim.p.includes(i))).join('')):''}
  <div class="dardlist">${['Broyage|Crushing|Trituración','Fouettage|Lashing|Latigazo','Chute|Fall|Caída'].map((l,i)=>C('attack',i,art([15875,15876,15878][i])+t(l)+'<small>'+[t('Vol de vie|Life steal|Robo de vida'),t('Pousse de 6|Push 6|Empuja 6'),t('Seuil 10 %|10% threshold|Umbral 10 %')][i]+'</small>',s.attack===i)).join('')}</div>
- <p class="mini">${s.attack===2?t('À sa mort, le Dard tue sur les 12 cases marquées. Les trois éclats indiquent les ancrages des morceaux.|On death, all 12 marked cells are lethal. The shards mark three fragment anchors.|Al morir, las 12 casillas marcadas son mortales. Los cristales señalan los tres fragmentos.'):t('Seules les cases de l’arène sont comptées. Surgissement dépend de la cible et ne figure pas sur ce calque.|Only the arena is counted. Emergence depends on its target and is omitted.|Solo se cuenta la arena. Surgimiento depende del objetivo y no se incluye aquí.')}</p>`;
+ <p class="mini">Les Dards sont numérotés selon leur position initiale. Clique sur un Dard pour le marquer mort ou le réintégrer. La reprise suppose la fin de Fissure avant leur tour.</p>`
+ }
  if(a===6){
-  const groups=families.filter(f=>f[2]===s.wave&&(s.airBoost||s.wave!==2));
-  body=`<p>${t('Choisis une vague, puis un monstre et sa case en combat. Les repères restent visibles aux tours suivants.|Choose a wave, then a monster and its cell. Markers stay visible on later turns.|Elige una oleada, un monstruo y su casilla. Las marcas permanecen en los turnos siguientes.')}</p>
-  ${line(t('Tour d’apparition|Spawn turn|Turno de aparición'),(n?[1,2,3,4]:[1,2,3]).map(i=>C('wave',i,'T'+i,i===s.wave)).join(''))}
+  const groups=families.filter(f=>f[2]===s.wave);
+  body=`<p>${t('Choisis une vague, puis un monstre et sa case. Les placements restent propres à cette vague.|Choose a wave, then a monster and its cell.|Elige una oleada, un monstruo y su casilla.')}</p>
+  ${line(t('Tour d’apparition|Spawn turn|Turno de aparición'),[1,2,3,4].map(i=>C('wave',i,'T'+i,i===s.wave)).join(''))}
   ${groups.map(([e,ms])=>`<h4 class="sw" style="color:${colors[e]}"><img src="${I[[15884,15883,15881,15880,15879,15882][e]]}" width="23" alt="">${t(elements[e])}</h4>
   <div class="mons">${ms.map(m=>C('mob',m,art(names[m][1])+`<span>${names[m][0]}<small>${s.mobs[m]?caseWord()+' '+s.mobs[m]:t('Placer|Place|Colocar')}</small></span>`,s.mode==='mob'&&s.sel===m)).join('')}</div>`).join('')}
-  ${s.wave===2&&!s.airBoost?notice(t('Pas de renforts au T2 sans la revanche Air.|No T2 reinforcements without Air revenge.|No hay refuerzos en T2 sin la revancha de aire.'))+`<div class="btnline">${C('tab',2,t('Voir l’Ouragan|View Hurricane|Ver el huracán'),null)}</div>`:''}
-  ${s.wave===2&&s.airBoost?`<p class="mini">${t('Le guide indique Plumosaure. Le filtre du passif 33431 mentionne Tornagon. Choisis celui que tu vois.|The guide lists Plumosaure. Passive 33431 lists Tornagon. Select the one you see.|La guía indica Plumosaure y el pasivo 33431 indica Tornagon. Elige el que veas.')}</p><div class="btnline">${C('alt',0,t('Changer de monstre|Switch monster|Cambiar monstruo'),null)}</div>`:''}
-  <div class="note"><b>${t('Placement manuel|Manual placement|Colocación manual')}</b><p>${t('Le sort 33579 appelle un scénario. Les données consultées ne précisent pas les cases de ces renforts. Aucune position n’est prédite.|Spell 33579 calls a scenario without public spawn coordinates. No spawn is predicted.|El hechizo 33579 activa un escenario sin coordenadas públicas. No se predicen posiciones.')}</p></div>
-  <div class="btnline">${C('showm',0,t('Voir sur les tours|Show on turns|Ver en turnos'),s.showm)+C('resetM',0,t('Retirer les mobs|Clear mobs|Quitar monstruos'),null,'',Object.keys(s.mobs).length?'':'disabled')}</div>`
+  ${s.wave===2?`<div class="btnline">${C('alt',0,'Changer Plumosaure / Tornagon',null)}</div>`:''}
+  <div class="btnline">${C('resetM',0,t('Retirer les mobs|Clear mobs|Quitar monstruos'),null,'',Object.keys(s.mobs).length?'':'disabled')}</div>`
  }
  if(a<=5&&a!==0){
   const exp=s.team.flatMap((id,i)=>id!=null&&risk(id)?[i]:[]);
@@ -16196,13 +16298,12 @@ function drawInspector(){
 function draw(){
  const q=cache;
  q('zuRoot').style.setProperty('--accent',colors[s.tab]);
- const ranks=s.airBoost?['Sans Ébène|No Ebony|Sin Ébano','Ultime|Ultimate|Definitivo']:['Sans Air ni Ébène|No Air or Ebony|Sin aire ni ébano','Sans Air|No Air|Sin aire'];
- q('ranks').innerHTML=ranks.map((label,n)=>C('r',n,'<b>R'+(4+s.airBoost+n)+'</b>'+t(label),s.r===n)).join('');
  q('tabs').innerHTML=ic.map((id,i)=>C('tab',i,art(id)+`<span><small>${sort(i)}</small>${t(shorts[i])}</span>`,s.tab===i,'',`style="--tab:${colors[i]}" ${s.tab===i?'data-on':''} aria-label="${sort(i)} · ${t(headline[i])}"`)).join('');
  q('bar').innerHTML=C('ids',0,'N°',s.ids,'','aria-label="'+t('Numéros des cases|Cell IDs|Números de casilla')+'"')+C('zoom',0,s.zoom?'1×':'Zoom +',s.zoom)+C('hero',0,t('Titan|Titan|Titán'),s.hero);
- q('party').innerHTML=`<div class="line"><strong>${t('Équipe|Team|Equipo')}</strong></div><div class="units">${s.team.map((n,j)=>C('unit',j,`<i>${j+1}</i>`,s.mode==='team'&&s.sel===j,'unit '+(n!=null?'filled':''),`style="--u:${units[j]}" aria-label="${t('Personnage |Character |Personaje ')+(j+1)+(n!=null?' · '+caseWord()+' '+n:'')}"`)).join('')}</div>
- ${C('inspect',0,t('Inspecter|Inspect|Inspeccionar'),s.mode==='inspect')+C('resetT',0,t('Effacer l’équipe|Clear team|Borrar equipo'),null,'',s.team.some(x=>x!=null)?'':'disabled')}
- <p class="mini">${s.last||((s.mode==='team'||s.mode==='mob')?(s.mode==='mob'?names[s.sel][0]:t('Personnage |Character |Personaje ')+(s.sel+1))+' · '+t('Clique sur une case pour placer le repère ou sur sa case pour le retirer.|Click a cell to place, or click the current cell to remove.|Pulsa una casilla para colocar o la actual para quitar.'):s.mode==='vest'?t('Choisis les points correspondant aux Vestiges.|Select the dots where Vestiges appeared.|Elige los puntos de los Vestigios.'):s.mode==='key'?t('Clique sur la case bleue de ton combat.|Click the blue cell from your fight.|Pulsa la casilla azul de tu combate.'):t('Choisis un numéro puis une case. Les repères restent en place quand tu changes de tour.|Choose a number, then a cell. Markers stay when you switch turns.|Elige un número y una casilla. Las marcas se mantienen al cambiar de turno.'))}</p>`;
+ q('party').innerHTML=`<div class="line"><strong>${t('Équipe|Team|Equipo')}</strong></div><div class="units">${s.team.map((n,j)=>C('unit',j,s.comp[j]?`<img src="${iconClass(s.comp[j])}" alt="${className(s.comp[j])}" onerror="this.hidden=true"><span class="numMini">${j+1}</span>`:`<i>${j+1}</i>`,s.mode==='team'&&s.sel===j,'unit '+(n!=null?'filled':''),`style="--u:${units[j]}" aria-label="${t('Personnage |Character |Personaje ')+(j+1)+' · '+className(s.comp[j])+(n!=null?' · '+caseWord()+' '+n:'')}"`)).join('')}</div>
+ ${C('inspect',0,t('Inspecter|Inspect|Inspeccionar'),s.mode==='inspect')+C('resetT',0,t('Effacer l’équipe|Clear team|Borrar equipo'),null,'',s.team.some(x=>x!=null)?'':'disabled')+C('mobPicker',0,'Monstres',s.mobPicker)+C('resetM',0,'Effacer les mobs',null,'',Object.keys(s.mobs).length?'':'disabled')+C('copyPlan',0,'Copier précédent',null,'',s.plans[s.tab===5?'dard:'+(s.turn-1):s.tab===6?'wave:'+(s.wave-1):'tab:'+(s.tab-1)]?'':'disabled')}
+ ${s.mobPicker?`<div class="mons" style="flex-basis:100%;grid-template-columns:repeat(auto-fit,minmax(125px,1fr))">${Object.entries(names).filter(([id])=>![8375,8376,8424].includes(+id)).map(([id,m])=>C('mob',id,art(m[1])+m[0],s.mode==='mob'&&s.sel===+id)).join('')}</div>`:''}
+ <p class="mini">${s.last||((s.mode==='team'||s.mode==='mob')?(s.mode==='mob'?names[s.sel][0]:t('Personnage |Character |Personaje ')+(s.sel+1))+' · '+t('Clique sur une case pour placer le repère ou sur sa case pour le retirer.|Click a cell to place, or click the current cell to remove.|Pulsa una casilla para colocar o la actual para quitar.'):s.mode==='vest'?t('Choisis les points correspondant aux Vestiges.|Select the dots where Vestiges appeared.|Elige los puntos de los Vestigios.'):s.mode==='key'?t('Clique sur la case bleue de ton combat.|Click the blue cell from your fight.|Pulsa la casilla azul de tu combate.'):t('Choisis un numéro, sa classe, puis une case. Placements enregistrés sur cet onglet.|Choose a number, class and cell. Placements are saved per tab.|Elige un número, clase y casilla. Las posiciones se guardan por pestaña.'))}</p>`;
  drawMap();options();drawInspector()
 }
 init.art=I;
